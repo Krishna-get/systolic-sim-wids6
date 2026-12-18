@@ -1,14 +1,4 @@
-"""Week 1 - the processing element (PE).
-
-One weight-stationary MAC unit. Holds a weight, and every cycle does
-psum_out = psum_in + weight * act_in, passing act_in through unchanged.
-
-Outputs are registered: compute() only works out what the PE *would* latch,
-commit() is the clock edge where it actually gets stored. Keeping them
-separate is what lets the array read all the old state before anyone
-writes new state.
-"""
-
+"""Week 1 - the processing element (PE)."""
 
 class ProcessingElement:
     """One weight-stationary MAC unit."""

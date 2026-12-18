@@ -1,38 +1,19 @@
-d# Week 1 Worksheet — Hand-Tracing the Wavefront
+# Week 1 Worksheet — Hand-Tracing the Wavefront
 
-**Graded. Do this before you write any code.**
-
-Fill it in by hand — on paper, on a tablet, in this file, doesn't matter.
-About 45 minutes. Submit it as `submissions/<your-roll>/week1/worksheet.md`.
-
----
-
-## Why this is mandatory
-
-You are about to write a program that produces a number. The number will be
-correct even if your timing model is completely wrong, because addition is
-commutative — you will have summed the right values at the wrong times and
-got away with it.
-
-Then in Week 2 your cycle counts won't match the reference, you'll have no
-intuition to debug against, and you'll be reverse-engineering your own code.
-
-Fill in the table first. Then write code that reproduces your table. When
-they disagree, one of you is wrong, and finding out which one is the entire
-point of this exercise.
-
----
-
-## The setup
+The setup
 
 A chain of **4 processing elements**.
 
-- PE *i* permanently holds weight `w[i]`. Weights: **w = [1, 2, 3, 4]**
-- Activation `x[i]` is injected **directly into PE i** from outside.
+- PE *i* permanently holds weight w[i]. Weights: **w = [1, 2, 3, 4]**
+
+- Activation x[i] is injected **directly into PE i** from outside.
   Activations: **x = [5, 6, 7, 8]**
+
 - Partial sums **chain along the array**: PE *i* receives PE *(i−1)*'s
-  `psum_out` from the **previous** cycle. PE 0 always receives 0.
-- Every PE does: `psum_out = psum_in + w × act_in`
+  psum_out from the **previous** cycle. PE 0 always receives 0.
+
+- Every PE does: psum_out = **psum_in + w × act_in**
+
 - **Both outputs are registered** — the result of cycle *c* is visible to
   the next PE on cycle *c+1*, never on cycle *c*.
 
@@ -67,7 +48,7 @@ Here is the trap. Suppose you inject **all four activations on cycle 0**:
 **Q1.2** The partial sum takes one cycle to move between PEs. So on cycle 1,
 the psum from PE 0 arrives at PE 1 — but PE 1's activation was presented on
 cycle 0 and is gone. Write down the schedule that fixes this: on which cycle
-must `x[i]` be injected into PE *i*?
+must x[i] be injected into PE *i*?
 
 > x[i] must go into PE i at cycle i, because the partial sum moves one PE per cycle
 
@@ -82,10 +63,10 @@ Using the correct stagger from Q1.2, fill in every cell.
 
 | cycle | act PE0 | act PE1 | act PE2 | act PE3 | psum PE0 | psum PE1 | psum PE2 | psum PE3 | leaves array |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | 5 | 0 | 0 | 0 |  |  |  |  |  |
-| 1 |  |  |  |  |  |  |  |  |  |
-| 2 |  |  |  |  |  |  |  |  |  |
-| 3 |  |  |  |  |  |  |  |  |  |
+| 0 | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 |
+| 1 | 0 | 6 | 0 | 0 | 0 | 17 | 0 | 0 | 0 |
+| 2 | 0 | 0 | 7 | 0 | 0 | 0 | 38 | 0 | 0 |
+| 3 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 70 | 70 |
 
 **Q2.1** On which cycle does 70 leave the array?
 
@@ -111,11 +92,11 @@ Now feed a **second** dot product immediately behind the first:
 
 | cycle | act PE0 | act PE1 | act PE2 | act PE3 | psum PE0 | psum PE1 | psum PE2 | psum PE3 | leaves array |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | 5 | 0 | 0 | 0 |  |  |  |  |  |
-| 1 | 1 | 6 | 0 | 0 |  |  |  |  |  |
-| 2 | 0 | 1 | 7 | 0 |  |  |  |  |  |
-| 3 | 0 | 0 | 1 | 8 |  |  |  |  |  |
-| 4 | 0 | 0 | 0 | 1 |  |  |  |  |  |
+| 0 | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 |
+| 1 | 1 | 6 | 0 | 0 | 1 | 17 | 0 | 0 | 0 |
+| 2 | 0 | 1 | 7 | 0 | 0 |3  |38  |0  | 0 |
+| 3 | 0 | 0 | 1 | 8 | 0 | 0 | 6 | 70 | 70 |
+| 4 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 10 | 10 |
 
 **Q3.1** Both results should emerge. Which values, on which cycles?
 
@@ -161,11 +142,3 @@ sentence.
 
 > Read all the old state first, then write all the new state, and never mix the two.
 
----
-
-## Submit
-
-Push this completed file to `submissions/<your-roll>/week1/worksheet.md`.
-
-If you're unsure about an answer, write what you think and say you're unsure.
-A wrong answer you reasoned toward is worth full marks here; a blank is not.
