@@ -132,21 +132,4 @@ Comparing *results* across people is actively encouraged from Week 3 onward.
 If your ResNet-18 numbers disagree with someone else's by 3×, one of you has a
 bug, and finding out which is faster together than alone.
 
----
 
-## Getting help
-
-**Group channel** — first stop, for anything. Ask publicly; four other people
-have the same problem and nobody wants to answer it five times in DMs.
-
-**Issues** — for anything that looks like a problem with the repo itself: a
-broken test, a wrong golden number, an unclear instruction, a dead link.
-
-**Office hours** — by appointment, for anyone genuinely blocked. Being stuck
-for a day is normal and productive; it's where most of the learning is. Being
-stuck for three days is not. Come and talk to me at day two.
-
-When you ask for help, include: what you expected, what you got, and the
-smallest case that shows the problem. A 4×4 array with a 4-element dot product
-reproduces almost every bug in this project and is far easier to reason about
-than a ResNet layer.
