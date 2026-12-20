@@ -60,6 +60,73 @@ For a large matmul streaming many rows, fill/drain is amortised and irrelevant. 
 
 ---
 
+## 2a. The timing contract
+
+**Normative.** The golden cycle counts in
+`reference/expected_outputs/week2_golden.json` are generated from exactly
+these rules. An implementation that disagrees by one cycle will not match
+them, however reasonable it looks — and from this week on, matching the
+goldens is the gate your experiment marks depend on.
+
+Nothing here is the only defensible model. It is simply *the* model for
+this course, so that thirty people produce comparable numbers.
+
+**Wiring.** Activations flow left → right across columns. Partial sums flow
+top → bottom down columns. `PE[r][c]` takes its activation from
+`PE[r][c-1]` (from the left edge when `c == 0`) and its partial sum from
+`PE[r-1][c]` (zero when `r == 0`). Both arrive through registers, so both
+are exactly one cycle old.
+
+**Injection schedule.** For a tile pass streaming `M` rows of A through an
+`R×C` array:
+
+```
+activation A[m][r]  enters row r      at cycle  m + r
+output[m][c]        leaves column c   at end of cycle  m + c + R - 1
+stream_cycles       = M + R + C - 2
+```
+
+The `m + r` stagger is the 2D generalisation of Week 1's. Derive it rather
+than copying it: the psum for `output[m][c]` starts at `PE[0][c]` at cycle
+`m + c` and takes one cycle per row, while the activation takes one cycle
+per column — the two have to collide at `PE[r][c]` on cycle `m + r + c`.
+Work that out for a 3×3 array on paper before you write `step()`.
+
+**Weight load.** `R` cycles per tile, naive, with no useful work during
+them. Loading does not overlap anything. With `double_buffer_weights=True`
+every tile but the first has its load hidden, so the saving is exactly
+`(tiles - 1) × R` cycles.
+
+**Tile order.** `k_tile` outer, `n_tile` inner. Tiles run strictly one
+after another — each pays its own weight load, fill and drain, with no
+overlap between tiles. A partial tile costs a *full* tile pass; the array
+is `R×C` whatever the data does, and the unused PEs burn the cycles anyway.
+That is the edge waste you're about to measure, so don't optimise it away.
+
+**Widths.** Activations and weights are INT8 (1 byte); partial sums are
+INT32 (4 bytes). Count bytes, not accesses.
+
+**Traffic, per tile**, with `r_valid = min(R, K - k_tile·R)` and
+`c_valid = min(C, N - n_tile·C)`:
+
+| counter | per tile |
+|---|---|
+| `filter_bytes` | `r_valid × c_valid × 1` |
+| `ifmap_bytes` | `M × r_valid × 1` |
+| `ofmap_write_bytes` | `M × c_valid × 4` |
+| `ofmap_read_bytes` | `M × c_valid × 4`, only when `k_tile > 0` |
+
+The last row is the accumulator read-back: the first k-tile writes fresh
+partial results, every later one has to read the running total before
+adding to it.
+
+**Two models, and you need both.** `step()` is cycle-accurate and far too
+slow for a 1024³ GEMM. `run_gemm()` uses the closed form above. A test
+checks they agree on small cases — that check is the only reason the fast
+model is trustworthy, so keep them in step as you add features.
+
+---
+
 ## 3. The mapping problem
 
 Here's the part that makes this a real project rather than an exercise.
@@ -190,8 +257,13 @@ Plot at least the first two. A sawtooth plot of utilization vs K is the single m
 
 Push to `submissions/<roll>/week2/`:
 
-1. **Working `SystolicArray`** passing `pytest week2/ -v`, including the golden cycle-count tests.
-2. **`im2col.py`** returning correct GEMM dimensions for the shapes in `week2/test_im2col.py`.
+1. **Working `SystolicArray`** passing all 76 tests, including the golden
+   cycle-count tests:
+   ```bash
+   pytest week2/ -v --impl submissions/<your-roll>/week2
+   ```
+2. **`im2col.py`** returning correct GEMM dimensions for the shapes in
+   `week2/test_im2col.py`.
 3. **`results.md`** — the experiment table above, with at least two plots.
 4. **`answers.md`**:
    - **(a)** For a 32×32 array and K=100, compute by hand the number of wasted PE-cycles from partial tiles. Does your simulator agree?
@@ -206,6 +278,10 @@ Question (b) has no single right answer and is marked on the quality of the argu
 
 | Symptom | Almost certainly |
 |---|---|
+| `test_activation_does_not_cross_columns_in_one_cycle` fails | Forward-order compute+commit: data teleported rightward. |
+| `test_psum_does_not_cross_rows_in_one_cycle` fails with `[[5,0],[5,0],[5,0]]` | Same bug, teleporting downward. |
+| `test_tile_accurate_matches_numpy` fails but `run_gemm` is right | Your stagger is wrong. The closed form doesn't care; the hardware does. |
+| `test_accurate_and_closed_form_agree` fails | One of the two models drifted. Usually the formula is missing the `+ C` term. |
 | Result correct, cycles ~R+C too low | Forgot drain. The array isn't empty when inputs stop. |
 | Result wrong only for non-square matrices | Staggering logic assumes R == C. |
 | Utilization > 100% | Counting the same MAC in both `useful` and total, or not counting idle PEs. |
