@@ -39,7 +39,7 @@ class ProcessingElement:
 
         In Week 2 this will cost real cycles. For now it is free.
         """
-        # TODO
+        self.weight = w
         raise NotImplementedError
 
     def compute(self, act_in, psum_in):
@@ -52,12 +52,17 @@ class ProcessingElement:
             tuple[int, int]: (act_out, psum_out)
         """
         # TODO
+        act_out = act_in
+        psum_out = psum_in + self.weight * act_in
+        return act_out, psum_out
         raise NotImplementedError
 
     def commit(self, act_out, psum_out):
         """Latch the values returned by compute(). Called once per cycle,
         after every PE in the array has computed."""
         # TODO
+        self.act_out = act_out
+        self.psum_out = psum_out
         raise NotImplementedError
 
     def reset(self):
